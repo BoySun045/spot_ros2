@@ -41,6 +41,7 @@ RUN apt-get update -q && \
     python3-tk \
     qttools5-dev \
     ros-humble-ros-base \
+    ros-humble-teleop-twist-keyboard \
     ros-dev-tools \
     #check if Zenoh should be installed
     $(if [ "$EXPERIMENTAL_ZENOH_RMW" = "TRUE" ]; then echo "ros-humble-rmw-zenoh-cpp"; fi) \
