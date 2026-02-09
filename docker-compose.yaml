@@ -8,7 +8,36 @@ services:
       # Default value, can be set via CLI with >>SPOT_NAME=spot docker compose up<<
     command: >
       bash -c "
-        source /opt/ros/humble/setup.bash && 
-        source /ros_ws/install/setup.bash && 
+        source /opt/ros/humble/setup.bash &&
+        source /ros_ws/install/setup.bash &&
         ros2 launch spot_driver spot_driver.launch.py config_file:=/ros_ws/src/robot.yaml spot_name:=$${SPOT_NAME} launch_rviz:=False
       "
+
+  # Development service: mounts your local source so edits are reflected without rebuilding.
+  # Usage:
+  #   docker compose up spot-ros2-driver-dev
+  #   SPOT_NAME=my_spot docker compose up spot-ros2-driver-dev
+  spot-ros2-driver-dev:
+    image: spot_ros2:latest
+    network_mode: host
+    volumes:
+      # Entrypoint script (reinstalls spot_wrapper, sources workspace)
+      - ./docker-entrypoint-dev.sh:/ros_ws/src/docker-entrypoint-dev.sh
+      # Robot config (edit spot_ros_example.yaml with your robot credentials)
+      - ./spot_driver/config/spot_ros_example.yaml:/ros_ws/src/robot.yaml
+      # Local spot_wrapper Python SDK wrapper — edit locally, changes apply immediately
+      - ./spot_wrapper:/ros_ws/src/spot_wrapper
+      # Local spot_driver Python code — symlink-install resolves to these files
+      - ./spot_driver/spot_driver:/ros_ws/src/spot_driver/spot_driver
+      # Local launch files
+      - ./spot_driver/launch:/ros_ws/src/spot_driver/launch
+      # Local config directory
+      - ./spot_driver/config:/ros_ws/src/spot_driver/config
+    environment:
+      - SPOT_NAME=${SPOT_NAME:-spot}
+    entrypoint: ["/ros_ws/src/docker-entrypoint-dev.sh"]
+    command: >
+      bash -c "ros2 launch spot_driver spot_driver.launch.py
+      config_file:=/ros_ws/src/robot.yaml
+      spot_name:=$${SPOT_NAME}
+      launch_rviz:=False"
